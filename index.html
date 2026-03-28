@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校園閱讀密室逃脫系統</title>
+    <style>
+        body {
+            font-family: '微軟正黑體', sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+            border: 1px solid #444;
+            display: none; /* 預設全部隱藏，靠JS控制顯示 */
+            box-sizing: border-box;
+        }
+        /* 顯示狀態的class */
+        .active-screen { display: block; }
+        
+        h1, h2 { color: #64b5f6; margin-top: 0; }
+        .admin-text { color: #27ae60; }
+
+        .story-box {
+            background-color: #2c2c2c;
+            padding: 20px;
+            border-left: 5px solid #64b5f6;
+            text-align: left;
+            margin-bottom: 20px;
+            line-height: 1.8;
+            font-size: 1.1em;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; font-weight: bold; margin-bottom: 8px; color: #aaa; }
+        
+        input[type="text"], input[type="password"], textarea {
+            width: 100%; padding: 12px; font-size: 16px; border-radius: 6px;
+            border: 1px solid #555; background: #333; color: white; box-sizing: border-box;
+        }
+        textarea { resize: vertical; min-height: 100px; font-family: inherit; }
+        
+        button {
+            width: 100%; padding: 12px 25px; font-size: 16px; margin-top: 10px;
+            background-color: #64b5f6; color: #121212; border: none; border-radius: 6px;
+            cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        button:hover { background-color: #42a5f5; }
+        button:disabled { background-color: #555; color: #888; cursor: not-allowed; }
+        
+        .btn-admin { background-color: #27ae60; color: white; }
+        .btn-admin:hover { background-color: #2ecc71; }
+        .btn-danger { background-color: #e74c3c; color: white; }
+        .btn-danger:hover { background-color: #c0392b; }
+        
+        .medal { margin-right: 8px; font-size: 1.2em; }
+        #rank-list { text-align: left; list-style-type: none; padding: 0; }
+        #rank-list li { background: #333; padding: 10px; margin-bottom: 8px; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .status-msg { margin-top: 15px; font-weight: bold; min-height: 24px; }
+        .msg-info { color: #ffb74d; }
+        .msg-success { color: #27ae60; }
+        .msg-error { color: #e74c3c; }
+        
+        /* 兩顆大按鈕排版 */
+        .home-buttons { display: flex; gap: 15px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="container active-screen" id="home-screen">
+    <h1>🗝️ 閱讀密室逃脫系統</h1>
+    <p>請選擇你的身分進入系統：</p>
+    <div class="home-buttons">
+        <button onclick="switchView('student-login-screen')">👨‍🎓 我是學生 (開始挑戰)</button>
+        <button class="btn-admin" onclick="switchView('admin-login-screen')">⚙️ 我是教師 (題庫管理)</button>
+    </div>
+</div>
+
+
+<div class="container" id="student-login-screen">
+    <h1>🏫 學生登入</h1>
+    <p>請輸入資料以進入密室：</p>
+    <div class="form-group">
+        <input type="text" id="player-class" placeholder="班級 (例如: 701)">
+    </div>
+    <div class="form-group">
+        <input type="text" id="player-name" placeholder="姓名 (例如: 王小明)">
+    </div>
+    <button onclick="startGame()">開始挑戰</button>
+    <button class="btn-danger" onclick="switchView('home-screen')" style="margin-top: 10px;">返回首頁</button>
+    <p id="student-login-msg" class="status-msg msg-error"></p>
+</div>
+
+<div class="container" id="game-screen">
+    <h1 id="level-title">關卡載入中...</h1>
+    <div class="story-box" id="question-text">
+        <p>正在從圖書館取得謎題，請稍候...</p>
+    </div>
+    <div id="answer-section" style="display:none;">
+        <input type="text" id="answer" placeholder="請輸入答案...">
+        <button onclick="checkAnswer()">提交答案</button>
+    </div>
+    <p id="game-msg" class="status-msg"></p>
+</div>
+
+<div class="container" id="leaderboard-screen">
+    <h2>🏆 逃脫大師排行榜</h2>
+    <p id="loading-msg" class="status-msg msg-info">結算成績與讀取英雄榜中...</p>
+    <ul id="rank-list"></ul>
+    <button onclick="location.reload()" style="margin-top:20px;">回首頁</button>
+</div>
+
+
+<div class="container" id="admin-login-screen">
+    <h1 class="admin-text">⚙️ 教師後臺登入</h1>
+    <div class="form-group">
+        <label for="admin-pwd">請輸入管理者密碼：</label>
+        <input type="password" id="admin-pwd" placeholder="輸入密碼解鎖">
+    </div>
+    <button class="btn-admin" onclick="checkAdminLogin()">登入管理系統</button>
+    <button class="btn-danger" onclick="switchView('home-screen')" style="margin-top: 10px;">返回首頁</button>
+    <div id="admin-login-error" class="status-msg msg-error"></div>
+</div>
+
+<div class="container" id="admin-dashboard-screen">
+    <h2 class="admin-text">📝 新增題庫至雲端</h2>
+    <div class="form-group">
+        <label for="level">關卡名稱 / 序號</label>
+        <input type="text" id="level" placeholder="例如: 第1關">
+    </div>
+    <div class="form-group">
+        <label for="text">題目內容 (支援 HTML 標籤，如 &lt;br&gt; 換行)</label>
+        <textarea id="text" placeholder="請輸入故事情境與題目..."></textarea>
+    </div>
+    <div class="form-group">
+        <label for="answer">正確答案</label>
+        <input type="text" id="answer" placeholder="請輸入解答">
+    </div>
+    <button class="btn-admin" id="submit-btn" onclick="submitQuestion()">上傳至雲端題庫</button>
+    <button class="btn-danger" onclick="logoutAdmin()" style="margin-top:10px;">登出並回首頁</button>
+    <div id="admin-status-msg" class="status-msg"></div>
+</div>
+
+<script>
+    // ⚠️ 貼上你的 Google Apps Script 網址 ⚠️
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbwZEz9jDUPfof30OmdWoDdgeN19-lRB1cnKakwXLluYaE-wZOd3uU0XAOt1lQPYE4g/exec';
+    
+    // --- 全域變數 ---
+    // 學生用
+    let playerClass = "";
+    let playerName = "";
+    let questions = [];     
+    let currentLevel = 0;   
+    let startTime = 0;      
+    // 管理員用
+    let savedAdminPassword = "";
+
+    // ================= 共用功能 =================
+    // 切換畫面顯示
+    function switchView(viewId) {
+        // 隱藏所有 container
+        document.querySelectorAll('.container').forEach(el => el.classList.remove('active-screen'));
+        // 顯示指定的 container
+        document.getElementById(viewId).classList.add('active-screen');
+    }
+
+    // ================= 學生端邏輯 =================
+    function startGame() {
+        playerClass = document.getElementById('player-class').value.trim();
+        playerName = document.getElementById('player-name').value.trim();
+        const msgEl = document.getElementById('student-login-msg');
+        
+        if (!playerClass || !playerName) {
+            msgEl.innerText = "⚠️ 班級與姓名不能為空！";
+            return;
+        }
+
+        msgEl.className = "status-msg msg-info";
+        msgEl.innerText = "連線取得題庫中...";
+        
+        fetch(`${scriptURL}?action=getQuestions`)
+            .then(res => res.json())
+            .then(data => {
+                questions = data;
+                if (questions.length === 0) {
+                    msgEl.className = "status-msg msg-error";
+                    msgEl.innerText = "⚠️ 題庫中沒有題目，請通知老師。";
+                    return;
+                }
+                switchView('game-screen');
+                startTime = Date.now();
+                showQuestion();
+            })
+            .catch(err => {
+                msgEl.className = "status-msg msg-error";
+                msgEl.innerText = "⚠️ 無法取得題庫，請檢查網路。";
+            });
+    }
+
+    function showQuestion() {
+        let q = questions[currentLevel];
+        document.getElementById('level-title').innerText = `第 ${currentLevel + 1} 關：${q.level || '挑戰'}`;
+        document.getElementById('question-text').innerHTML = q.text; 
+        document.getElementById('answer').value = "";
+        document.getElementById('game-msg').innerText = "";
+        document.getElementById('answer-section').style.display = "block";
+    }
+
+    function checkAnswer() {
+        const userAnswer = document.getElementById('answer').value.trim();
+        const correctAnswer = questions[currentLevel].answer;
+        const msg = document.getElementById('game-msg');
+
+        if (userAnswer.toLowerCase() === correctAnswer.toLowerCase()) {
+            currentLevel++; 
+            if (currentLevel < questions.length) {
+                msg.className = "status-msg msg-success";
+                msg.innerText = "✅ 答對了！前往下一關...";
+                document.getElementById('answer-section').style.display = "none";
+                setTimeout(showQuestion, 1200);
+            } else {
+                finishGame();
+            }
+        } else {
+            msg.className = "status-msg msg-error";
+            msg.innerText = "❌ 答案錯誤，請再仔細思考！";
+        }
+    }
+
+    function finishGame() {
+        let timeTaken = Math.floor((Date.now() - startTime) / 1000); 
+        let finalScore = Math.max((questions.length * 100) - timeTaken, questions.length * 10); 
+        
+        switchView('leaderboard-screen');
+
+        let url = `${scriptURL}?action=add&playerClass=${encodeURIComponent(playerClass)}&name=${encodeURIComponent(playerName)}&score=${finalScore}`;
+        
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === "success") loadLeaderboard();
+            })
+            .catch(err => {
+                document.getElementById('loading-msg').innerText = `⚠️ 成績上傳失敗。你花了 ${timeTaken} 秒，獲得 ${finalScore} 分！`;
+            });
+    }
+
+    function loadLeaderboard() {
+        document.getElementById('loading-msg').innerText = "載入英雄榜中...";
+        fetch(`${scriptURL}?action=get`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('loading-msg').style.display = 'none';
+                let list = document.getElementById('rank-list');
+                list.innerHTML = '';
+                
+                data.forEach((player, index) => {
+                    let li = document.createElement('li');
+                    let medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅';
+                    li.innerHTML = `<span><span class="medal">${medal}</span> <strong>${player.playerClass} ${player.name}</strong></span> <span style="color:#64b5f6;">${player.score} 分</span>`;
+                    list.appendChild(li);
+                });
+            })
+            .catch(err => {
+                document.getElementById('loading-msg').className = "status-msg msg-error";
+                document.getElementById('loading-msg').innerText = "⚠️ 無法載入排行榜。";
+            });
+    }
+
+    // ================= 管理員端邏輯 =================
+    function checkAdminLogin() {
+        const pwd = document.getElementById('admin-pwd').value;
+        if (!pwd) {
+            document.getElementById('admin-login-error').innerText = "密碼不能為空白！";
+            return;
+        }
+        savedAdminPassword = pwd;
+        document.getElementById('admin-login-error').innerText = "";
+        switchView('admin-dashboard-screen');
+    }
+
+    function logoutAdmin() {
+        savedAdminPassword = "";
+        document.getElementById('admin-pwd').value = "";
+        document.getElementById('admin-status-msg').innerText = "";
+        switchView('home-screen');
+    }
+
+    function submitQuestion() {
+        const level = document.getElementById('level').value.trim();
+        const text = document.getElementById('text').value.trim();
+        const answer = document.getElementById('answer').value.trim();
+        const statusMsg = document.getElementById('admin-status-msg');
+        const btn = document.getElementById('submit-btn');
+
+        if (!level || !text || !answer) {
+            statusMsg.textContent = "⚠️ 請填寫所有欄位！";
+            statusMsg.className = "status-msg msg-error";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = "驗證身分並上傳中...";
+        statusMsg.textContent = "";
+
+        const url = `${scriptURL}?action=addQuestion&password=${encodeURIComponent(savedAdminPassword)}&level=${encodeURIComponent(level)}&text=${encodeURIComponent(text)}&answer=${encodeURIComponent(answer)}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "success") {
+                    statusMsg.textContent = "✅ 題目新增成功！";
+                    statusMsg.className = "status-msg msg-success";
+                    document.getElementById('level').value = '';
+                    document.getElementById('text').value = '';
+                    document.getElementById('answer').value = '';
+                } else {
+                    statusMsg.textContent = "❌ " + data.message;
+                    statusMsg.className = "status-msg msg-error";
+                    if(data.message.includes("密碼錯誤")) {
+                        setTimeout(() => {
+                            logoutAdmin();
+                            switchView('admin-login-screen');
+                            document.getElementById('admin-login-error').innerText = "❌ 密碼錯誤，請重新登入！";
+                        }, 1500);
+                    }
+                }
+            })
+            .catch(error => {
+                statusMsg.textContent = "❌ 上傳失敗，請檢查網路。";
+                statusMsg.className = "status-msg msg-error";
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerText = "上傳至雲端題庫";
+            });
+    }
+</script>
+
+</body>
+</html>
